@@ -1254,7 +1254,8 @@
    "fieldtype": "Link",
    "label": "Accounting Currency",
    "options": "Currency",
-   "print_hide": 1
+    "print_hide": 1,
+    "reqd": 1
   },
   {
    "depends_on": "accounting_currency",
@@ -1262,7 +1263,8 @@
    "fieldtype": "Link",
    "label": "Creditors Account (Accounting Currency)",
    "options": "Account",
-   "print_hide": 1
+    "print_hide": 1,
+    "reqd": 1
   },
   {
    "depends_on": "accounting_currency",
@@ -1270,7 +1272,8 @@
    "fieldtype": "Link",
    "label": "Rounding Adjustment Account (Accounting Currency)",
    "options": "Account",
-   "print_hide": 1
+    "print_hide": 1,
+    "reqd": 1
   },
   {
    "depends_on": "accounting_currency",

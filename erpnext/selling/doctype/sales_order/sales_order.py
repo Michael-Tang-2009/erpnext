@@ -318,6 +318,24 @@ class SalesOrder(SellingController):
 			self.advance_payment_status = "Not Requested"
 
 		self.reset_default_field_value("set_warehouse", "items", "warehouse")
+
+		# Ensure accounting_currency and mapped accounts are consistent
+		if self.get("accounting_currency"):
+			mismatches = []
+			fields = [
+				("debtors_account_accounting_currency", "Debtors Account (Accounting Currency)"),
+				("rounding_adjustment_account_accounting_currency", "Rounding Adjustment Account (Accounting Currency)"),
+				("tax_rounding_adjustment_account_accounting_currency", "Tax Rounding Adjustment Account (Accounting Currency)"),
+			]
+			for fieldname, label in fields:
+				acc = self.get(fieldname)
+				if acc:
+					acc_currency = frappe.get_cached_value("Account", acc, "account_currency")
+					if acc_currency and acc_currency != self.accounting_currency:
+						mismatches.append(f"{label} ({acc}) is {acc_currency}")
+			if mismatches:
+				frappe.throw(_("Accounting Currency {0} inconsistent with: {1}").format(self.accounting_currency, ", ".join(mismatches)))
+
 		if not self.get("is_subcontracted"):
 			self.enable_auto_reserve_stock()
 
