@@ -272,6 +272,13 @@ class SalesOrder(SellingController):
 			self.rounding_adjustment_account_accounting_currency = None
 			self.tax_rounding_adjustment_account_accounting_currency = None
 
+	def onload(self):
+		"""Set default accounting_currency to the Company's default_currency on load."""
+		if not self.accounting_currency and self.company:
+			default_currency = frappe.get_cached_value("Company", self.company, "default_currency")
+			if default_currency:
+				self.accounting_currency = default_currency
+
 	def on_change_accounting_currency(self) -> None:
 		"""Handle change event for accounting_currency field."""
 		self.fetch_accounting_currency_accounts()
