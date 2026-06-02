@@ -285,6 +285,23 @@ class PurchaseInvoice(BuyingController):
 
 		self.validate_release_date()
 		self.check_conversion_rate()
+
+		# Ensure accounting_currency and mapped accounts are consistent
+		if self.accounting_currency:
+			mismatches = []
+			fields = [
+				("creditors_account_accounting_currency", "Creditors Account (Accounting Currency)"),
+				("rounding_adjustment_account_accounting_currency", "Rounding Adjustment Account (Accounting Currency)"),
+				("tax_rounding_adjustment_account_accounting_currency", "Tax Rounding Adjustment Account (Accounting Currency)"),
+			]
+			for fieldname, label in fields:
+				acc = self.get(fieldname)
+				if acc:
+					acc_currency = frappe.get_cached_value("Account", acc, "account_currency")
+					if acc_currency and acc_currency != self.accounting_currency:
+						mismatches.append(f"{label} ({acc}) is {acc_currency}")
+			if mismatches:
+				frappe.throw(_("Accounting Currency {0} inconsistent with: {1}").format(self.accounting_currency, ", ".join(mismatches)))
 		self.validate_credit_to_acc()
 		self.clear_unallocated_advances("Purchase Invoice Advance", "advances")
 		self.check_on_hold_or_closed_status()
