@@ -1440,7 +1440,7 @@ def make_sales_invoice(source_name, target_doc=None, ignore_permissions=False, a
 		if mapped_debit_to:
 			target.debit_to = mapped_debit_to
 			target.party_account_currency = frappe.get_cached_value(
-				"Account", mapped_debit_to, "account_currency", cache=True
+				"Account", mapped_debit_to, "account_currency"
 			)
 		else:
 			target.debit_to = get_party_account("Customer", source.customer, source.company)
