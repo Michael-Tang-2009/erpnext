@@ -520,16 +520,15 @@
    "reqd": 1,
    "width": "100px"
   },
-  {
-   "default": "{company_default_currency}",
-   "fieldname": "accounting_currency",
-   "fieldtype": "Link",
-   "hide_days": 1,
-   "hide_seconds": 1,
-   "label": "Accounting Currency",
-   "options": "Currency",
-   "print_hide": 1
-  },
+    {
+     "fieldname": "accounting_currency",
+     "fieldtype": "Link",
+     "hide_days": 1,
+     "hide_seconds": 1,
+     "label": "Accounting Currency",
+     "options": "Currency",
+     "print_hide": 1
+    },
   {
    "depends_on": "accounting_currency",
    "fieldname": "debtors_account_accounting_currency",
