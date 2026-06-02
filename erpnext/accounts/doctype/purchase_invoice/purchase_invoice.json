@@ -175,7 +175,11 @@
   "per_received",
   "accounting_details_section",
   "credit_to",
-  "party_account_currency",
+    "party_account_currency",
+    "accounting_currency",
+    "creditors_account_accounting_currency",
+    "rounding_adjustment_account_accounting_currency",
+    "tax_rounding_adjustment_account_accounting_currency",
   "is_opening",
   "against_expense_account",
   "column_break_63",
@@ -1244,6 +1248,37 @@
    "options": "Currency",
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "accounting_currency",
+   "fieldtype": "Link",
+   "label": "Accounting Currency",
+   "options": "Currency",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "creditors_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Creditors Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "tax_rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Tax Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
   },
   {
    "allow_on_submit": 1,

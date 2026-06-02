@@ -21,6 +21,7 @@ from erpnext.accounts.doctype.sales_invoice.sales_invoice import (
 	validate_inter_company_party,
 )
 from erpnext.accounts.party import get_party_account
+from erpnext.accounts.utils import get_accounting_currency_accounts
 from erpnext.controllers.selling_controller import SellingController
 from erpnext.manufacturing.doctype.blanket_order.blanket_order import (
 	validate_against_blanket_order,
@@ -101,6 +102,10 @@ class SalesOrder(SellingController):
 		cost_center: DF.Link | None
 		coupon_code: DF.Link | None
 		currency: DF.Link
+		accounting_currency: DF.Link
+		debtors_account_accounting_currency: DF.Link
+		rounding_adjustment_account_accounting_currency: DF.Link
+		tax_rounding_adjustment_account_accounting_currency: DF.Link
 		customer: DF.Link
 		customer_address: DF.Link | None
 		customer_group: DF.Link | None
@@ -211,6 +216,9 @@ class SalesOrder(SellingController):
 
 	def onload(self) -> None:
 		super().onload()
+		
+		# Fetch accounting currency accounts
+		self.fetch_accounting_currency_accounts()
 
 		if self.get("is_subcontracted"):
 			self.set_onload("can_update_items", self.can_update_items())
@@ -231,6 +239,42 @@ class SalesOrder(SellingController):
 				result = False
 
 		return result
+
+	def fetch_accounting_currency_accounts(self) -> None:
+		"""
+		Fetch and populate accounting currency accounts based on the selected accounting currency.
+		Uses Currency Account Mapping or falls back to company defaults if enabled.
+
+		For Sales Order, we map 'creditors_account' to 'debtors_account_accounting_currency'
+		as SO deals with customers (debtors), not suppliers (creditors).
+		"""
+		# Set accounting_currency to company's default_currency if not set
+		if not self.accounting_currency and self.company:
+			self.accounting_currency = frappe.get_value('Company', self.company, 'default_currency')
+		
+		if self.accounting_currency and self.company:
+			# Get accounting currency accounts from the utility function
+			accounts = get_accounting_currency_accounts(
+				currency=self.accounting_currency,
+				company=self.company
+			)
+			if accounts.get("source") == "company_default":
+				accounts["creditors_account"] = frappe.get_cached_value(
+					"Company", self.company, "default_receivable_account"
+				)
+			
+			# Map creditors_account to debtors_account for SO (customers not suppliers)
+			self.debtors_account_accounting_currency = accounts.get('creditors_account')
+			self.rounding_adjustment_account_accounting_currency = accounts.get('rounding_adjustment_account')
+			self.tax_rounding_adjustment_account_accounting_currency = accounts.get('tax_rounding_adjustment_account')
+		else:
+			self.debtors_account_accounting_currency = None
+			self.rounding_adjustment_account_accounting_currency = None
+			self.tax_rounding_adjustment_account_accounting_currency = None
+
+	def on_change_accounting_currency(self) -> None:
+		"""Handle change event for accounting_currency field."""
+		self.fetch_accounting_currency_accounts()
 
 	def before_validate(self):
 		self.set_has_unit_price_items()
@@ -1359,7 +1403,22 @@ def make_sales_invoice(source_name, target_doc=None, ignore_permissions=False, a
 			target.redeem_loyalty_points = 1
 			target.loyalty_points = source.loyalty_points
 
-		target.debit_to = get_party_account("Customer", source.customer, source.company)
+		mapped_debit_to = source.get("debtors_account_accounting_currency")
+		if not mapped_debit_to and source.get("accounting_currency"):
+			mapped_debit_to = get_accounting_currency_accounts(
+				source.get("accounting_currency"), source.get("company")
+			).get("creditors_account")
+			if not mapped_debit_to:
+				mapped_debit_to = get_accounting_currency_accounts_for_so(
+					source.get("accounting_currency"), source.get("company")
+				).get("creditors_account")
+		if mapped_debit_to:
+			target.debit_to = mapped_debit_to
+			target.party_account_currency = frappe.get_cached_value(
+				"Account", mapped_debit_to, "account_currency", cache=True
+			)
+		else:
+			target.debit_to = get_party_account("Customer", source.customer, source.company)
 
 	def update_item(source, target, source_parent):
 		def get_billed_qty(so_item_name):
@@ -2136,3 +2195,23 @@ def get_mapped_subcontracting_inward_order(source_name, target_doc=None):
 	)
 
 	return target_doc
+
+
+@frappe.whitelist()
+def get_accounting_currency_accounts_for_so(currency, company):
+	"""
+	Fetch accounting currency accounts for Sales Order.
+	Called from frontend when accounting_currency field changes.
+	
+	Returns the accounts from Currency Account Mapping or company defaults,
+	with proper field names for Sales Order (creditors -> debtors).
+	"""
+	accounts = get_accounting_currency_accounts(
+		currency=currency,
+		company=company
+	)
+	if accounts.get("source") == "company_default":
+		accounts["creditors_account"] = frappe.get_cached_value(
+			"Company", company, "default_receivable_account"
+		)
+	return accounts

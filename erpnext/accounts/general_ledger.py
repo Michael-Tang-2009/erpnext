@@ -22,6 +22,7 @@ from erpnext.accounts.doctype.accounting_dimension_filter.accounting_dimension_f
 from erpnext.accounts.doctype.accounting_period.accounting_period import ClosedAccountingPeriod
 from erpnext.accounts.doctype.budget.budget import validate_expense_against_budget
 from erpnext.accounts.utils import create_payment_ledger_entry, is_immutable_ledger_enabled
+from erpnext.accounts.utils import get_accounting_currency_accounts
 from erpnext.controllers.budget_controller import BudgetValidation
 from erpnext.exceptions import InvalidAccountDimensionError, MandatoryAccountDimensionError
 
@@ -646,10 +647,20 @@ def update_accounting_dimensions(round_off_gle):
 				round_off_gle[dimension.fieldname] = dimension.default_dimension
 
 
-def get_round_off_account_and_cost_center(company, voucher_type, voucher_no, use_company_default=False):
+def get_round_off_account_and_cost_center(
+	company,
+	voucher_type,
+	voucher_no,
+	use_company_default=False,
+	voucher_currency=None,
+):
 	round_off_account, round_off_cost_center, round_off_for_opening = frappe.get_cached_value(
 		"Company", company, ["round_off_account", "round_off_cost_center", "round_off_for_opening"]
 	) or [None, None, None]
+
+	if voucher_currency:
+		currency_accounts = get_accounting_currency_accounts(voucher_currency, company)
+		round_off_account = currency_accounts.get("rounding_adjustment_account") or round_off_account
 
 	# Use expense account as fallback
 	if not round_off_account:

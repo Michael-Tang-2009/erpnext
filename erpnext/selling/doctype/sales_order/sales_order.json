@@ -35,6 +35,10 @@
   "currency_and_price_list",
   "currency",
   "conversion_rate",
+  "accounting_currency",
+  "debtors_account_accounting_currency",
+  "rounding_adjustment_account_accounting_currency",
+  "tax_rounding_adjustment_account_accounting_currency",
   "column_break2",
   "selling_price_list",
   "price_list_currency",
@@ -513,6 +517,47 @@
    "print_hide": 1,
    "reqd": 1,
    "width": "100px"
+  },
+  {
+   "default": "{company_default_currency}",
+   "fieldname": "accounting_currency",
+   "fieldtype": "Link",
+   "hide_days": 1,
+   "hide_seconds": 1,
+   "label": "Accounting Currency",
+   "options": "Currency",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "debtors_account_accounting_currency",
+   "fieldtype": "Link",
+   "hide_days": 1,
+   "hide_seconds": 1,
+   "label": "Debtors Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "hide_days": 1,
+   "hide_seconds": 1,
+   "label": "Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "tax_rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "hide_days": 1,
+   "hide_seconds": 1,
+   "label": "Tax Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
   },
   {
    "fieldname": "column_break2",

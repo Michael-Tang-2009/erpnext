@@ -56,6 +56,49 @@ frappe.ui.form.on("Purchase Order", {
 
 	company: function (frm) {
 		erpnext.accounts.dimensions.update_dimension(frm, frm.doctype);
+
+		if (!frm.doc.company) {
+			return;
+		}
+
+		if (!frm.doc.accounting_currency) {
+			frappe.db.get_value("Company", frm.doc.company, "default_currency").then((r) => {
+				frm.set_value("accounting_currency", r.message.default_currency);
+			});
+			return;
+		}
+
+		frm.trigger("accounting_currency");
+	},
+
+	accounting_currency(frm) {
+		if (!frm.doc.accounting_currency || !frm.doc.company) {
+			frm.set_value("creditors_account_accounting_currency", "");
+			frm.set_value("rounding_adjustment_account_accounting_currency", "");
+			frm.set_value("tax_rounding_adjustment_account_accounting_currency", "");
+			return;
+		}
+
+		frm.call({
+			method: "erpnext.buying.doctype.purchase_order.purchase_order.get_accounting_currency_accounts_for_po",
+			args: {
+				currency: frm.doc.accounting_currency,
+				company: frm.doc.company,
+			},
+			callback: function (r) {
+				const accounts = r.message || {};
+
+				frm.set_value("creditors_account_accounting_currency", accounts.creditors_account || "");
+				frm.set_value(
+					"rounding_adjustment_account_accounting_currency",
+					accounts.rounding_adjustment_account || ""
+				);
+				frm.set_value(
+					"tax_rounding_adjustment_account_accounting_currency",
+					accounts.tax_rounding_adjustment_account || ""
+				);
+			},
+		});
 	},
 
 	schedule_date(frm) {

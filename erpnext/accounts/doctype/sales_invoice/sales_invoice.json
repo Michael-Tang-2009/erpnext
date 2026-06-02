@@ -194,8 +194,12 @@
   "column_break_23",
   "po_date",
   "more_info",
-  "debit_to",
-  "party_account_currency",
+    "debit_to",
+    "party_account_currency",
+    "accounting_currency",
+    "debtors_account_accounting_currency",
+    "rounding_adjustment_account_accounting_currency",
+    "tax_rounding_adjustment_account_accounting_currency",
   "is_opening",
   "column_break8",
   "unrealized_profit_loss_account",
@@ -1693,6 +1697,37 @@
    "options": "Currency",
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "accounting_currency",
+   "fieldtype": "Link",
+   "label": "Accounting Currency",
+   "options": "Currency",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "debtors_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Debtors Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "tax_rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Tax Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
   },
   {
    "default": "No",

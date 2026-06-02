@@ -31,6 +31,7 @@ from erpnext.accounts.general_ledger import get_round_off_account_and_cost_cente
 from erpnext.accounts.party import get_due_date, get_party_account, get_party_details
 from erpnext.accounts.utils import (
 	get_account_currency,
+	get_accounting_currency_accounts,
 	update_voucher_outstanding,
 )
 from erpnext.assets.doctype.asset.asset import split_asset
@@ -743,10 +744,22 @@ class SalesInvoice(SellingController):
 
 	@frappe.whitelist()
 	def set_missing_values(self, for_validate=False):
+		@frappe.whitelist()
+		def get_accounting_currency_accounts_for_si(currency, company):
+			"""Return accounting-currency accounts for Sales Invoice UI (wrapper)."""
+			return get_accounting_currency_accounts(currency, company)
 		pos = self.set_pos_fields(for_validate)
 
 		if not self.debit_to:
-			self.debit_to = get_party_account("Customer", self.customer, self.company)
+			mapped_debit_to = None
+			if self.company and self.currency:
+				accounts = get_accounting_currency_accounts(self.currency, self.company)
+				mapped_debit_to = accounts.get("creditors_account")
+				if accounts.get("source") == "company_default":
+					mapped_debit_to = frappe.get_cached_value(
+						"Company", self.company, "default_receivable_account"
+					)
+			self.debit_to = mapped_debit_to or get_party_account("Customer", self.customer, self.company)
 			self.party_account_currency = frappe.db.get_value(
 				"Account", self.debit_to, "account_currency", cache=True
 			)
@@ -997,7 +1010,15 @@ class SalesInvoice(SellingController):
 
 	def validate_debit_to_acc(self):
 		if not self.debit_to:
-			self.debit_to = get_party_account("Customer", self.customer, self.company)
+			mapped_debit_to = None
+			if self.company and self.currency:
+				accounts = get_accounting_currency_accounts(self.currency, self.company)
+				mapped_debit_to = accounts.get("creditors_account")
+				if accounts.get("source") == "company_default":
+					mapped_debit_to = frappe.get_cached_value(
+						"Company", self.company, "default_receivable_account"
+					)
+			self.debit_to = mapped_debit_to or get_party_account("Customer", self.customer, self.company)
 			if not self.debit_to:
 				self.raise_missing_debit_credit_account_error("Customer", self.customer)
 
@@ -1981,7 +2002,11 @@ class SalesInvoice(SellingController):
 				round_off_cost_center,
 				round_off_for_opening,
 			) = get_round_off_account_and_cost_center(
-				self.company, "Sales Invoice", self.name, self.use_company_roundoff_cost_center
+				self.company,
+				"Sales Invoice",
+				self.name,
+				self.use_company_roundoff_cost_center,
+				self.currency,
 			)
 
 			if self.is_opening == "Yes" and self.rounding_adjustment:

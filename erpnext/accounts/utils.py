@@ -2710,3 +2710,74 @@ def build_qb_match_conditions(doctype, user=None) -> list:
 
 def is_immutable_ledger_enabled():
 	return frappe.get_single_value("Accounts Settings", "enable_immutable_ledger")
+
+
+def get_accounting_currency_accounts(currency, company, account_type=None):
+	"""
+	Fetch accounting accounts for a specific currency and company.
+	
+	Args:
+		currency (str): Currency code (e.g., 'USD', 'EUR')
+		company (str): Company name
+		account_type (str, optional): Type of account - 'creditors', 'rounding', 'tax_rounding'
+			If None, returns all accounts
+	
+	Returns:
+		dict: Dictionary with keys:
+			- creditors_account
+			- rounding_adjustment_account
+			- tax_rounding_adjustment_account
+			- source: 'currency_specific', 'company_default', or 'none'
+	
+	Logic:
+		1. Check if currency-specific mapping exists in Currency Account Mapping
+		2. If found, return those accounts
+		3. If not found and company has use_fallback_for_multi_currency_accounts=True,
+		   return company's default accounts
+		4. If not found and use_fallback=False, return None values
+	"""
+	
+	result = {
+		'creditors_account': None,
+		'rounding_adjustment_account': None,
+		'tax_rounding_adjustment_account': None,
+		'source': 'none'
+	}
+	
+	# First, try to find currency-specific mapping
+	try:
+		mapping_name = f"{currency} - {company}"
+		mapping = frappe.get_value(
+			'Currency Account Mapping',
+			mapping_name,
+			['creditors_account', 'rounding_adjustment_account', 'tax_rounding_adjustment_account']
+		)
+		
+		if mapping:
+			result['creditors_account'] = mapping[0]
+			result['rounding_adjustment_account'] = mapping[1]
+			result['tax_rounding_adjustment_account'] = mapping[2]
+			result['source'] = 'currency_specific'
+			return result
+	except frappe.DoesNotExistError:
+		pass
+	
+	# If not found, check if fallback is enabled
+	use_fallback = frappe.get_value('Company', company, 'use_fallback_for_multi_currency_accounts')
+
+	if use_fallback:
+		# Get company's default accounts
+		company_data = frappe.get_value(
+			'Company',
+			company,
+			['default_payable_account', 'round_off_account']
+		)
+		
+		if company_data:
+			result['creditors_account'] = company_data[0]
+			result['rounding_adjustment_account'] = company_data[1]
+			# tax_rounding_adjustment_account might not have a standard default in Company
+			result['source'] = 'company_default'
+	
+	return result
+

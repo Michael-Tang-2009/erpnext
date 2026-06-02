@@ -16,6 +16,7 @@ from erpnext.accounts.doctype.sales_invoice.sales_invoice import (
 	validate_inter_company_party,
 )
 from erpnext.accounts.party import get_party_account, get_party_account_currency
+from erpnext.accounts.utils import get_accounting_currency_accounts
 from erpnext.buying.utils import check_on_hold_or_closed_status, validate_for_items
 from erpnext.controllers.buying_controller import BuyingController
 from erpnext.manufacturing.doctype.blanket_order.blanket_order import (
@@ -30,6 +31,15 @@ from erpnext.subcontracting.doctype.subcontracting_bom.subcontracting_bom import
 )
 
 form_grid_templates = {"items": "templates/form_grid/item_grid.html"}
+
+
+def get_accounting_currency_accounts_for_po_internal(currency, company):
+	return get_accounting_currency_accounts(currency, company)
+
+
+@frappe.whitelist()
+def get_accounting_currency_accounts_for_po(currency, company):
+	return get_accounting_currency_accounts_for_po_internal(currency, company)
 
 
 class PurchaseOrder(BuyingController):
@@ -79,6 +89,10 @@ class PurchaseOrder(BuyingController):
 		contact_person: DF.Link | None
 		conversion_rate: DF.Float
 		cost_center: DF.Link | None
+		accounting_currency: DF.Link | None
+		creditors_account_accounting_currency: DF.Link | None
+		rounding_adjustment_account_accounting_currency: DF.Link | None
+		tax_rounding_adjustment_account_accounting_currency: DF.Link | None
 		currency: DF.Link
 		customer: DF.Link | None
 		customer_contact_display: DF.SmallText | None
@@ -187,6 +201,31 @@ class PurchaseOrder(BuyingController):
 
 	def onload(self):
 		self.set_onload("can_update_items", self.can_update_items())
+		self.fetch_accounting_currency_accounts()
+
+	def fetch_accounting_currency_accounts(self):
+		"""
+		Fetch and populate accounting currency accounts based on the selected accounting currency.
+		Sets accounting_currency to company's default_currency if not set.
+		Populates creditors_account, rounding_adjustment_account, and tax_rounding_adjustment_account
+		from Currency Account Mapping when a matching configuration exists.
+		"""
+		if not self.company:
+			return
+
+		# Set accounting_currency to company's default_currency if not set
+		if not self.accounting_currency:
+			company_default_currency = frappe.get_value("Company", self.company, "default_currency")
+			self.accounting_currency = company_default_currency
+
+		accounts = get_accounting_currency_accounts_for_po_internal(self.accounting_currency, self.company)
+		self.creditors_account_accounting_currency = accounts.get("creditors_account")
+		self.rounding_adjustment_account_accounting_currency = accounts.get("rounding_adjustment_account")
+		self.tax_rounding_adjustment_account_accounting_currency = accounts.get("tax_rounding_adjustment_account")
+
+	def on_change_accounting_currency(self):
+		"""On change hook for accounting_currency field to refresh the account mappings."""
+		self.fetch_accounting_currency_accounts()
 
 	def before_validate(self):
 		self.set_has_unit_price_items()
@@ -861,7 +900,18 @@ def get_mapped_purchase_invoice(source_name, target_doc=None, ignore_permissions
 			target.set_advances()
 
 		target.set_payment_schedule()
-		target.credit_to = get_party_account("Supplier", source.supplier, source.company)
+		mapped_credit_to = source.get("creditors_account_accounting_currency")
+		if not mapped_credit_to and source.get("accounting_currency"):
+			mapped_credit_to = get_accounting_currency_accounts(
+				source.get("accounting_currency"), source.get("company")
+			).get("creditors_account")
+		if mapped_credit_to:
+			target.credit_to = mapped_credit_to
+			target.party_account_currency = frappe.get_cached_value(
+				"Account", mapped_credit_to, "account_currency"
+			)
+		else:
+			target.credit_to = get_party_account("Supplier", source.supplier, source.company)
 
 	def get_billed_qty(po_item_name):
 		from frappe.query_builder.functions import Sum

@@ -3,6 +3,7 @@
 
 
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import change_settings
@@ -30,6 +31,37 @@ from erpnext.tests.utils import ERPNextTestSuite
 
 
 class TestPurchaseOrder(ERPNextTestSuite):
+	def test_accounting_currency_accounts_are_fetched_when_mapping_exists(self):
+		po = frappe.new_doc("Purchase Order")
+		po.company = "_Test Company"
+		po.accounting_currency = "USD"
+
+		with patch("erpnext.buying.doctype.purchase_order.purchase_order.frappe.get_value") as get_value:
+			get_value.side_effect = lambda doctype, name, fieldname=None, *args, **kwargs: (
+				("Creditors - USD", "Round Off - USD", "Tax Round Off - USD")
+				if doctype == "Currency Account Mapping"
+				else None
+			)
+			po.fetch_accounting_currency_accounts()
+
+		self.assertEqual(po.creditors_account_accounting_currency, "Creditors - USD")
+		self.assertEqual(po.rounding_adjustment_account_accounting_currency, "Round Off - USD")
+		self.assertEqual(po.tax_rounding_adjustment_account_accounting_currency, "Tax Round Off - USD")
+
+	def test_accounting_currency_accounts_are_cleared_when_mapping_is_missing(self):
+		po = frappe.new_doc("Purchase Order")
+		po.company = "_Test Company"
+		po.accounting_currency = "XYZ"
+		po.creditors_account_accounting_currency = "Previous Creditors"
+		po.rounding_adjustment_account_accounting_currency = "Previous Round Off"
+		po.tax_rounding_adjustment_account_accounting_currency = "Previous Tax Round Off"
+
+		po.fetch_accounting_currency_accounts()
+
+		self.assertIsNone(po.creditors_account_accounting_currency)
+		self.assertIsNone(po.rounding_adjustment_account_accounting_currency)
+		self.assertIsNone(po.tax_rounding_adjustment_account_accounting_currency)
+
 	@ERPNextTestSuite.change_settings("Buying Settings", {"allow_multiple_items": 1})
 	def test_purchase_order_qty(self):
 		po = create_purchase_order(qty=1, do_not_save=True)

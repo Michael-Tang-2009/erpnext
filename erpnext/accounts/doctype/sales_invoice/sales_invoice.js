@@ -1,3 +1,28 @@
+frappe.ui.form.on('Sales Invoice', {
+	accounting_currency: function(frm) {
+ 		if (!frm.doc.accounting_currency) {
+ 			frm.set_value('debtors_account_accounting_currency', null);
+ 			frm.set_value('rounding_adjustment_account_accounting_currency', null);
+ 			frm.set_value('tax_rounding_adjustment_account_accounting_currency', null);
+ 			return;
+ 		}
+
+ 		frappe.call({
+ 			method: 'erpnext.accounts.doctype.sales_invoice.sales_invoice.get_accounting_currency_accounts_for_si',
+ 			args: {
+ 				currency: frm.doc.accounting_currency,
+ 				company: frm.doc.company,
+ 			},
+ 			callback: function(r) {
+ 				if (r.message) {
+ 					frm.set_value('debtors_account_accounting_currency', r.message.get('debtors_account'))
+ 					frm.set_value('rounding_adjustment_account_accounting_currency', r.message.get('rounding_adjustment_account'))
+ 					frm.set_value('tax_rounding_adjustment_account_accounting_currency', r.message.get('tax_rounding_adjustment_account'))
+ 				}
+ 			}
+ 		})
+ 	}
+});
 // Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 // License: GNU General Public License v3. See license.txt
 
