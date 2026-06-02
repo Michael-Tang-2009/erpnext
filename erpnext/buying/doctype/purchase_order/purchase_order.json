@@ -32,6 +32,10 @@
   "currency_and_price_list",
   "currency",
   "conversion_rate",
+  "accounting_currency",
+  "creditors_account_accounting_currency",
+  "rounding_adjustment_account_accounting_currency",
+  "tax_rounding_adjustment_account_accounting_currency",
   "cb_price_list",
   "buying_price_list",
   "price_list_currency",
@@ -415,6 +419,37 @@
    "precision": "9",
    "print_hide": 1,
    "reqd": 1
+  },
+  {
+   "fieldname": "accounting_currency",
+   "fieldtype": "Link",
+   "label": "Accounting Currency",
+   "options": "Currency",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "creditors_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Creditors Account (Accounting Currency)",
+   "options": "Account",
+    "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
+  },
+  {
+   "depends_on": "accounting_currency",
+   "fieldname": "tax_rounding_adjustment_account_accounting_currency",
+   "fieldtype": "Link",
+   "label": "Tax Rounding Adjustment Account (Accounting Currency)",
+   "options": "Account",
+   "print_hide": 1
   },
   {
    "fieldname": "cb_price_list",

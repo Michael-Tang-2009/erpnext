@@ -69,6 +69,8 @@
   "round_off_cost_center",
   "column_break_jqfo",
   "round_off_for_opening",
+  "multi_currency_accounting_section",
+  "use_fallback_for_multi_currency_accounts",
   "deferred_accounting_section",
   "default_deferred_revenue_account",
   "column_break_dcdl",
@@ -831,6 +833,18 @@
    "fieldname": "round_off_section",
    "fieldtype": "Section Break",
    "label": "Round Off"
+  },
+  {
+   "fieldname": "multi_currency_accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Multi-Currency Accounting"
+  },
+  {
+   "default": "1",
+   "fieldname": "use_fallback_for_multi_currency_accounts",
+   "fieldtype": "Check",
+   "label": "Use Company Currency Accounts as Fallback for Other Currencies",
+   "description": "When a currency-specific account mapping is not found, use the company currency accounts as a fallback. Disable this to enforce that all transactions must have currency-specific accounts configured."
   },
   {
    "fieldname": "deferred_accounting_section",

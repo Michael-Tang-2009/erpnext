@@ -32,7 +32,12 @@ from erpnext.accounts.general_ledger import (
 	merge_similar_entries,
 )
 from erpnext.accounts.party import get_due_date, get_party_account
-from erpnext.accounts.utils import get_account_currency, get_fiscal_year, update_voucher_outstanding
+from erpnext.accounts.utils import (
+	get_account_currency,
+	get_accounting_currency_accounts,
+	get_fiscal_year,
+	update_voucher_outstanding,
+)
 from erpnext.assets.doctype.asset.asset import is_cwip_accounting_enabled
 from erpnext.assets.doctype.asset_category.asset_category import get_asset_category_account
 from erpnext.buying.utils import check_on_hold_or_closed_status
@@ -335,7 +340,12 @@ class PurchaseInvoice(BuyingController):
 
 	def set_missing_values(self, for_validate=False):
 		if not self.credit_to:
-			self.credit_to = get_party_account("Supplier", self.supplier, self.company)
+			mapped_credit_to = None
+			if self.company and self.currency:
+				mapped_credit_to = get_accounting_currency_accounts(self.currency, self.company).get(
+					"creditors_account"
+				)
+			self.credit_to = mapped_credit_to or get_party_account("Supplier", self.supplier, self.company)
 			self.party_account_currency = frappe.get_cached_value(
 				"Account", self.credit_to, "account_currency"
 			)
@@ -361,7 +371,12 @@ class PurchaseInvoice(BuyingController):
 
 	def validate_credit_to_acc(self):
 		if not self.credit_to:
-			self.credit_to = get_party_account("Supplier", self.supplier, self.company)
+			mapped_credit_to = None
+			if self.company and self.currency:
+				mapped_credit_to = get_accounting_currency_accounts(self.currency, self.company).get(
+					"creditors_account"
+				)
+			self.credit_to = mapped_credit_to or get_party_account("Supplier", self.supplier, self.company)
 			if not self.credit_to:
 				self.raise_missing_debit_credit_account_error("Supplier", self.supplier)
 
@@ -658,6 +673,12 @@ class PurchaseInvoice(BuyingController):
 	def validate_write_off_account(self):
 		if self.write_off_amount and not self.write_off_account:
 			throw(_("Please enter Write Off Account"))
+
+
+@frappe.whitelist()
+def get_accounting_currency_accounts_for_pi(currency, company):
+	"""Return accounting-currency accounts for Purchase Invoice UI (wrapper)."""
+	return get_accounting_currency_accounts(currency, company)
 
 	def check_prev_docstatus(self):
 		for d in self.get("items"):
@@ -1645,7 +1666,11 @@ class PurchaseInvoice(BuyingController):
 				round_off_cost_center,
 				round_off_for_opening,
 			) = get_round_off_account_and_cost_center(
-				self.company, "Purchase Invoice", self.name, self.use_company_roundoff_cost_center
+				self.company,
+				"Purchase Invoice",
+				self.name,
+				self.use_company_roundoff_cost_center,
+				self.currency,
 			)
 
 			if self.is_opening == "Yes" and self.rounding_adjustment:
